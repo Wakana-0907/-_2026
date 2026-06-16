@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>時空間アプリ企画書 - スマートシティ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* 1. 全体の背景と基本文字色：少し柔らかいグレーに */
+        body { background-color: #f7f9fc; color: #444; }
+
+        /* 2. ヘッダー：暗い青グラデから、落ち着いたパステルブルーグラデへ */
+        .hero-section {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            color: #444; /* 文字色は白からグレーにして刺激を抑える */
+        }
+        
+        /* カード全体の影を少し柔らかく */
+        .card { border: none; shadow-sm: 0 .125rem .25rem rgba(0,0,0,0.05)!important; }
+
+        /* 3. 各種見出しの色を調整 */
+        /* メイン見出し（青）：くすんだブルーグリーンへ */
+        .text-pastel-primary { color: #6096ba; }
+        .border-pastel-primary { border-color: #a3cef1 !important; }
+
+        /* サブ見出し（グレー）：そのままでOK */
+        .text-secondary { color: #6c757d !important; }
+
+        /* 技術バッジ：少し青みのある柔らかいグレーへ */
+        .tech-badge { background-color: #e6eff5; color: #5a6b7d; font-weight: 500; }
+
+        /* 4. 具体的な装飾部分の変更 */
+        /* 時空間クエリのコードブロック：黒から薄いグレーへ */
+        .bg-pastel-code { background-color: #f0f4f8; color: #555; border: 1px solid #e1e8ed; }
+        .bg-pastel-code code { color: #bf9b30; } /* コード内の黄色も少し抑える */
+
+        /* 空間・時間情報の枠：パステル系の水色と緑へ */
+        .border-pastel-info { border-color: #bde0fe !important; color: #49a6e9; }
+        .border-pastel-success { border-color: #c7f9cc !important; color: #57cc99; }
+        .bg-pastel-light { background-color: #fdfdfd; }
+
+        /* テーブルのヘッダー：パステルブルー */
+        .table-pastel-primary { background-color: #e3f2fd; color: #444; }
+
+        /* 5. サイドバーの強調カード */
+        /* 技術スタック（黒）：落ち着いたグレーに変更 */
+        .bg-pastel-dark { background-color: #f1f3f5; color: #444; border: 1px solid #e9ecef; }
+        .bg-pastel-dark .text-warning { color: #bf9b30 !important; } /* 黄色をゴールド系に */
+        .bg-pastel-dark .text-muted { color: #868e96 !important; }
+
+        /* 懸念点（赤）：サーモンピンク（パステル系の赤）に変更 */
+        .border-pastel-danger { border-color: #ffb3b3 !important; color: #e57373; }
+        .text-pastel-danger { color: #e57373 !important; }
+
+        /* 先生へのアピール（濃い青）：パステル系のラベンダーに変更 */
+        .bg-pastel-appeal { background-color: #e6e6fa; color: #444; border: 1px solid #dcdcfe; }
+        .bg-pastel-appeal .text-warning { color: #bf9b30 !important; } /* 黄色をゴールド系に */
+
+    </style>
+</head>
+<body>
+
+    <header class="hero-section text-center py-5 mb-5 shadow-sm">
+        <div class="container">
+            <span class="badge bg-pastel-dark text-warning mb-2 fw-bold" style="border: 1px solid #e1e8ed;">時空間データベース課題</span>
+            <h1 class="display-5 fw-bold">時空間アプリケーション企画書</h1>
+            <p class="lead text-secondary">IoTスマートゴミ箱による回収ルート最適化システム（SmartWaste-Spatio）</p>
+        </div>
+    </header>
+
+    <main class="container my-4">
+        <div class="row g-4">
+            
+            <div class="col-lg-8">
+                
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h4 card-title border-bottom border-pastel-primary border-3 pb-2 text-pastel-primary fw-bold">1. アプリケーション概要</h2>
+                        
+                        <h3 class="h5 mt-3 fw-bold text-secondary">【背景と目的】</h3>
+                        <p>都市部や観光地におけるゴミ箱の溢れかえりは、美観や衛生面での大きな課題です。しかし、定時・定ルートの従来型の回収方法では、まだ空のゴミ箱を巡回する無駄や、逆に特定の時間帯に急激にゴミが満杯になるスポットに対応できません。</p>
+                        
+                        <h3 class="h5 mt-4 fw-bold text-secondary">【コンセプト】</h3>
+                        <p>本アプリケーションは、街中に設置されたゴミ箱の「蓄積量（IoTセンサーデータ）」を<strong>「位置情報（どこ）」</strong>と<strong>「時間経過（いつ）」</strong>の2つの軸でデータベースに記録・可視化します。さらに、蓄積スピードの予測から、時間帯ごとに最も効率的な回収ルートを動的に生成する、スマートシティ向けインフラ管理システムです。</p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h4 card-title border-bottom border-pastel-primary border-3 pb-2 text-pastel-primary fw-bold">2. 時空間データの活用方法</h2>
+                        <p>本システムでは、以下の通り空間データと時間データを密結合させて管理します。</p>
+                        
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-6">
+                                <div class="p-3 bg-pastel-light rounded border-start border-pastel-info border-4">
+                                    <h4 class="h6 fw-bold border-pastel-info">空間情報（Spatial）</h4>
+                                    <ul class="mb-0 small pl-3 text-secondary">
+                                        <li>ゴミ箱の設置座標（点：Geometry/Point）</li>
+                                        <li>回収車の現在地と移動軌跡（線：Geometry/LineString）</li>
+                                        <li>イベント広場などの混雑エリア（面：Polygon）</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-pastel-light rounded border-start border-pastel-success border-4">
+                                    <h4 class="h6 fw-bold border-pastel-success">時間情報（Temporal）</h4>
+                                    <ul class="mb-0 small pl-3 text-secondary">
+                                        <li>センサーが満杯度を検知した「タイムスタンプ」</li>
+                                        <li>曜日、時間帯（お昼時、夜間など）のイベント特性</li>
+                                        <li>過去の履歴から割り出す「満杯になるまでの予測時間」</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h3 class="h5 mt-4 fw-bold text-secondary">【時空間クエリの想定例】</h3>
+                        <div class="bg-pastel-code p-3 rounded">
+                            <code class="small">-- 例：現時刻から2時間以内に満杯になると予測されるゴミ箱を、回収車から半径1km以内で検索する</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h4 card-title border-bottom border-pastel-primary border-3 pb-2 text-pastel-primary fw-bold">3. 画面イメージ（UI構成案）</h2>
+                        <p>管理者画面は、Bootstrapを活用したダッシュボード形式を想定しています。</p>
+                        <table class="table table-bordered table-striped mt-3 small table-hover">
+                            <thead>
+                                <tr class="table-pastel-primary">
+                                    <th style="width: 30%;">画面要素</th>
+                                    <th>機能・役割</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-secondary">
+                                <tr>
+                                    <td><strong>メイン地図エリア</strong></td>
+                                    <td>Leaflet.js等を使用。ゴミ箱の満杯度を緑（空）〜赤（満杯）のピンでリアルタイム表示。</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>タイムスライダー</strong></td>
+                                    <td>時間を進めることで、過去のデータ推移や、AI（仮）による数時間後のゴミ蓄積予測シミュレーションを視覚化。</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>最適ルート表示</strong></td>
+                                    <td>「赤（満杯）」のピンだけを効率よく巡るための移動経路（LineString）を地図上にオーバーレイ表示。</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-lg-4">
+                
+                <div class="card shadow-sm mb-4 bg-pastel-dark">
+                    <div class="card-body p-4">
+                        <h2 class="h5 card-title border-bottom border-warning pb-2 text-warning fw-bold">想定する技術スタック</h2>
+                        <div class="d-flex flex-wrap gap-2 my-3">
+                            <span class="badge tech-badge">HTML5 / CSS3</span>
+                            <span class="badge tech-badge">Bootstrap 5</span>
+                            <span class="badge tech-badge">Leaflet.js</span>
+                            <span class="badge tech-badge">PostgreSQL</span>
+                            <span class="badge tech-badge">PostGIS (空間拡張)</span>
+                        </div>
+                        <p class="small text-muted mb-0">フロントはBootstrapでモックを作り、裏側のGISデータ処理にPostGISを利用予定。</p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4 border-start border-pastel-danger border-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 card-title pb-1 text-pastel-danger fw-bold">現時点での懸念点・不明点</h2>
+                        <p class="text-muted small">（講義や実装を通じて解決したい内容）</p>
+                        <ul class="small ps-3 text-pastel-danger">
+                            <li class="mb-2">時系列に沿って連続的に変化する「移動体の軌跡データ（回収車の動き）」を、PostGIS上でどのようにインデックス化し、高速にクエリを投げるべきか。</li>
+                            <li class="mb-2">時間変化（タイムスライダーの操作）に合わせて、地図上のマーカーの色を負荷なく動的に書き換えるためのフロントエンドの実装方法。</li>
+                            <li>検証用の「時間×位置」のサンプルデータ（数日分のシミュレーションデータ）をどのように用意するか。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card shadow bg-pastel-appeal">
+                    <div class="card-body p-4">
+                        <h2 class="h6 card-title fw-bold text-uppercase text-warning">最終成果との不一致について</h2>
+                        <p class="card-text small mb-0 text-secondary">現時点ではIoTゴミ箱のデータ連携はシミュレーション（疑似データ）で行いますが、進捗によっては、特定のイベントデータの時間変化を可視化するアプリへとスコープを調整する可能性があります。</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="text-center py-4 text-muted border-top bg-white mt-5 shadow-sm">
+        <p class="mb-0">&copy; 2522030 新納和奏- 時空間データベース</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
