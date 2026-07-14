@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>東京スポット 時空間検索マップ</title>
+
+  <!-- Leaflet.js（地図ライブラリ） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── リセット・ベース ──────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f7f5f0;
+      --surface:   #ffffff;
+      --border:    #e2ddd6;
+      --text:      #1c1a17;
+      --muted:     #7a7469;
+      --accent:    #2d6a4f;      /* 深緑：東京の公園・自然を意識 */
+      --accent2:   #e76f51;      /* テラコッタ：グルメ・活気 */
+      --accent-lt: #d8ede3;
+      --shadow:    0 2px 12px rgba(0,0,0,0.08);
+      --radius:    10px;
+      --header-h:  56px;
+      --panel-w:   380px;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ── ヘッダー ───────────────────────────────────────────── */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      height: var(--header-h);
+      background: var(--accent);
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    header .logo {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 18px; font-weight: 600;
+      color: #fff; letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    header .logo span { color: #a8d5ba; }
+    header .tagline {
+      font-size: 11px; color: #a8d5ba;
+      display: none;
+    }
+    @media (min-width: 600px) { header .tagline { display: block; } }
+
+    header .header-right {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 8px;
+    }
+    #btn-my-location {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff; border-radius: 6px;
+      padding: 5px 12px; cursor: pointer; font-size: 12px;
+      font-family: 'Noto Sans JP', sans-serif;
+      transition: background .2s;
+    }
+    #btn-my-location:hover { background: rgba(255,255,255,0.25); }
+
+    /* ── レイアウト ─────────────────────────────────────────── */
+    .app {
+      display: flex;
+      height: 100%;
+      padding-top: var(--header-h);
+    }
+
+    /* ── サイドパネル ───────────────────────────────────────── */
+    .panel {
+      width: var(--panel-w);
+      min-width: var(--panel-w);
+      height: 100%;
+      background: var(--surface);
+      display: flex; flex-direction: column;
+      border-right: 1px solid var(--border);
+      z-index: 100;
+      overflow: hidden;
+    }
+
+    /* ── フィルターバー ─────────────────────────────────────── */
+    .filters {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .filters h2 {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* 半径検索 */
+    .geo-row {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .geo-row label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .geo-row input[type=range] { flex: 1; accent-color: var(--accent); }
+    .geo-row .geo-val {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      min-width: 40px;
+    }
+
+    select, .chip {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 12px; border-radius: 20px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); cursor: pointer;
+      padding: 4px 10px; outline: none;
+      transition: border-color .2s, background .2s;
+    }
+    select:hover, .chip:hover { border-color: var(--accent); }
+    select { padding: 5px 10px; border-radius: 7px; }
+
+    .chip.active {
+      background: var(--accent); color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ── 検索結果ヘッダー ──────────────────────────────────── */
+    .result-header {
+      padding: 10px 16px 6px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-count { font-size: 12px; color: var(--muted); }
+    .result-count strong { color: var(--accent); font-size: 16px; }
+
+    /* ── スポット一覧 ───────────────────────────────────────── */
+    #spot-list {
+      flex: 1; overflow-y: auto;
+      padding: 8px 10px;
+    }
+    #spot-list::-webkit-scrollbar { width: 4px; }
+    #spot-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .spot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: box-shadow .2s, border-color .2s, transform .15s;
+    }
+    .spot-card:hover {
+      box-shadow: var(--shadow);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .spot-card.active {
+      border-color: var(--accent);
+      background: var(--accent-lt);
+    }
+
+    .card-top { display: flex; align-items: flex-start; gap: 8px; }
+    .card-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .card-title { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .card-area  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .card-meta  {
+      display: flex; flex-wrap: wrap; gap: 4px;
+      margin-top: 8px;
+    }
+    .badge {
+      font-size: 10px; padding: 2px 7px; border-radius: 12px;
+      font-weight: 500;
+    }
+    .badge-cat  { background: var(--accent-lt); color: var(--accent); }
+    .badge-price { background: #fdf0eb; color: #b55e3e; }
+    .badge-free  { background: #e8f4fd; color: #1a6fa0; }
+    .badge-dist  { background: #f3f0ff; color: #6a5acd; }
+    .card-stars { font-size: 11px; color: #f59e0b; margin-top: 4px; }
+
+    /* ── 地図 ──────────────────────────────────────────────── */
+    #map {
+      flex: 1;
+      height: 100%;
+    }
+
+    /* ── 詳細ポップアップ（Leaflet popup カスタム） ──────────── */
+    .leaflet-popup-content-wrapper {
+      border-radius: var(--radius) !important;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15) !important;
+      font-family: 'Noto Sans JP', sans-serif !important;
+    }
+    .popup-inner { padding: 4px 2px; max-width: 260px; }
+    .popup-inner h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+    .popup-inner .popup-cat { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .popup-inner p { font-size: 12px; color: #555; line-height: 1.5; margin-bottom: 6px; }
+    .popup-inner .popup-footer { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .popup-inner a {
+      font-size: 11px; color: var(--accent); text-decoration: none;
+      border: 1px solid var(--accent); border-radius: 4px;
+      padding: 2px 8px; transition: background .2s;
+    }
+    .popup-inner a:hover { background: var(--accent-lt); }
+    .popup-inner .popup-price {
+      font-size: 11px; background: #fdf0eb; color: #b55e3e;
+      padding: 2px 7px; border-radius: 10px;
+    }
+    .popup-inner .popup-stars { font-size: 12px; color: #f59e0b; }
+
+    /* ── ローディング ───────────────────────────────────────── */
+    #loading {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(247,245,240,0.85);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+    }
+    .spinner {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading p { font-size: 13px; color: var(--muted); }
+
+    /* ── 空状態 ─────────────────────────────────────────────── */
+    .empty {
+      text-align: center; padding: 40px 20px; color: var(--muted);
+    }
+    .empty .emoji { font-size: 36px; display: block; margin-bottom: 10px; }
+    .empty p { font-size: 13px; }
+
+    /* ── モバイル対応 ───────────────────────────────────────── */
+    @media (max-width: 700px) {
+      :root { --panel-w: 100vw; }
+      .app { flex-direction: column; }
+      .panel { width: 100%; min-width: 0; height: 52%; border-right: none; border-bottom: 1px solid var(--border); }
+      #map  { height: 48%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ローディング -->
+<div id="loading">
+  <div class="spinner"></div>
+  <p>スポットを読み込み中...</p>
+</div>
+
+<!-- ヘッダー -->
+<header>
+  <div class="logo">🗾 Tokyo<span>Spots</span></div>
+  <div class="tagline">東京観光・グルメ 時空間検索マップ</div>
+  <div class="header-right">
+    <button id="btn-my-location">📍 現在地で検索</button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- サイドパネル -->
+  <div class="panel">
+    <!-- フィルター -->
+    <div class="filters">
+      <h2>絞り込み</h2>
+
+      <!-- カテゴリチップ -->
+      <div class="filter-row" id="cat-chips">
+        <button class="chip active" data-cat="">すべて</button>
+        <button class="chip" data-cat="sightseeing">観光</button>
+        <button class="chip" data-cat="gourmet">グルメ</button>
+        <button class="chip" data-cat="park">公園</button>
+        <button class="chip" data-cat="museum">博物館</button>
+        <button class="chip" data-cat="shopping">買い物</button>
+        <button class="chip" data-cat="temple">神社・寺</button>
+      </div>
+
+      <!-- エリア・価格 -->
+      <div class="filter-row">
+        <select id="sel-area">
+          <option value="">エリア: すべて</option>
+        </select>
+        <select id="sel-price">
+          <option value="">価格: すべて</option>
+          <option value="無料">無料</option>
+          <option value="〜500">〜¥500</option>
+          <option value="〜1500">〜¥1,500</option>
+          <option value="〜3000">〜¥3,000</option>
+          <option value="3000〜">¥3,000〜</option>
+        </select>
+      </div>
+
+      <!-- 半径スライダー（現在地検索時に有効） -->
+      <div class="geo-row" id="geo-row" style="display:none">
+        <label>📍 半径</label>
+        <input type="range" id="radius-slider" min="1" max="20" value="5" step="1">
+        <span class="geo-val" id="radius-val">5 km</span>
+      </div>
+    </div>
+
+    <!-- 件数 -->
+    <div class="result-header">
+      <div class="result-count">
+        <strong id="count">0</strong> 件
+      </div>
+      <div style="font-size:11px; color:var(--muted)" id="sort-label"></div>
+    </div>
+
+    <!-- スポット一覧 -->
+    <div id="spot-list"></div>
+  </div>
+
+  <!-- 地図 -->
+  <div id="map"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// 設定
+// ═══════════════════════════════════════════════════════════════
+const API = '/api/spots';
+
+// カテゴリ → 絵文字・色
+const CAT_INFO = {
+  sightseeing: { emoji: '🏯', color: '#2d6a4f', label: '観光' },
+  gourmet:     { emoji: '🍜', color: '#e76f51', label: 'グルメ' },
+  park:        { emoji: '🌿', color: '#40916c', label: '公園' },
+  museum:      { emoji: '🏛️', color: '#457b9d', label: '博物館' },
+  shopping:    { emoji: '🛍️', color: '#e9c46a', label: '買い物' },
+  temple:      { emoji: '⛩️', color: '#bc6c25', label: '神社・寺' },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// 状態
+// ═══════════════════════════════════════════════════════════════
+let spots    = [];
+let markers  = {};      // spot_id → Leaflet marker
+let myMarker = null;
+let myLat    = null, myLon = null;
+let activeId = null;
+
+// フィルター状態
+let fCat    = '';
+let fArea   = '';
+let fPrice  = '';
+let fRadius = 5;
+
+// ═══════════════════════════════════════════════════════════════
+// 地図初期化（Leaflet + OpenStreetMap）
+// ═══════════════════════════════════════════════════════════════
+const map = L.map('map', {
+  center: [35.6812, 139.7671],   // 東京駅
+  zoom: 12,
+  zoomControl: true,
+});
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
+  maxZoom: 19,
+}).addTo(map);
+
+// ═══════════════════════════════════════════════════════════════
+// カスタムマーカーアイコン生成
+// ═══════════════════════════════════════════════════════════════
+function makeIcon(category, active = false) {
+  const info  = CAT_INFO[category] || { emoji: '📍', color: '#555' };
+  const size  = active ? 42 : 34;
+  const bg    = active ? info.color : '#fff';
+  const emoji = info.emoji;
+  const border = active ? `3px solid ${info.color}` : `2px solid ${info.color}`;
+  const shadow = active ? `0 3px 10px rgba(0,0,0,0.35)` : `0 2px 6px rgba(0,0,0,0.2)`;
+
+  return L.divIcon({
+    className: '',
+    iconSize:   [size, size],
+    iconAnchor: [size/2, size],
+    popupAnchor:[0, -size],
+    html: `<div style="
+      width:${size}px; height:${size}px; border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      background:${bg}; border:${border};
+      box-shadow:${shadow};
+      display:flex; align-items:center; justify-content:center;
+    "><span style="transform:rotate(45deg); font-size:${active?18:14}px">${emoji}</span></div>`,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// API 取得
+// ═══════════════════════════════════════════════════════════════
+async function fetchSpots() {
+  const params = new URLSearchParams();
+  if (fCat)               params.set('category', fCat);
+  if (fArea)              params.set('area',     fArea);
+  if (fPrice)             params.set('price',    fPrice);
+  if (myLat !== null) {
+    params.set('lat',    myLat);
+    params.set('lon',    myLon);
+    params.set('radius', fRadius);
+  }
+
+  const res  = await fetch(`${API}?${params}`);
+  const data = await res.json();
+  return data.ok ? data.spots : [];
+}
+
+// ═══════════════════════════════════════════════════════════════
+// レンダリング
+// ═══════════════════════════════════════════════════════════════
+function renderStars(rating) {
+  if (!rating) return '';
+  const full  = Math.floor(rating);
+  const half  = rating - full >= 0.5 ? 1 : 0;
+  return '★'.repeat(full) + (half ? '½' : '') + ` ${rating}`;
+}
+
+function renderList(data) {
+  const list = document.getElementById('spot-list');
+  document.getElementById('count').textContent = data.length;
+
+  if (data.length === 0) {
+    list.innerHTML = `
+      <div class="empty">
+        <span class="emoji">🔍</span>
+        <p>条件に一致するスポットが見つかりませんでした</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = data.map(s => {
+    const info  = CAT_INFO[s.category] || { emoji: '📍', color: '#888', label: s.category };
+    const dist  = s.dist_km != null
+      ? `<span class="badge badge-dist">📍 ${s.dist_km} km</span>`
+      : '';
+    const priceClass = s.price_range === '無料' ? 'badge-free' : 'badge-price';
+    const stars = s.avg_rating
+      ? `<div class="card-stars">★ ${s.avg_rating} (${s.review_count}件)</div>`
+      : '';
+    return `
+      <div class="spot-card ${s.spot_id === activeId ? 'active' : ''}"
+           data-id="${s.spot_id}"
+           onclick="selectSpot(${s.spot_id})">
+        <div class="card-top">
+          <div class="card-icon" style="background:${info.color}22">
+            ${info.emoji}
+          </div>
+          <div>
+            <div class="card-title">${s.name}</div>
+            <div class="card-area">${s.area} エリア</div>
+          </div>
+        </div>
+        <div class="card-meta">
+          <span class="badge badge-cat">${info.label}</span>
+          <span class="badge ${priceClass}">${s.price_range}</span>
+          ${dist}
+        </div>
+        ${stars}
+      </div>`;
+  }).join('');
+}
+
+function renderMarkers(data) {
+  // 既存マーカー削除
+  Object.values(markers).forEach(m => map.removeLayer(m));
+  markers = {};
+
+  data.forEach(s => {
+    const m = L.marker([s.latitude, s.longitude], {
+      icon: makeIcon(s.category, s.spot_id === activeId),
+    }).addTo(map);
+
+    const info  = CAT_INFO[s.category] || { emoji: '📍', label: s.category };
+    const stars = s.avg_rating
+      ? `<span class="popup-stars">★ ${s.avg_rating}</span>` : '';
+
+    m.bindPopup(`
+      <div class="popup-inner">
+        <h3>${info.emoji} ${s.name}</h3>
+        <div class="popup-cat">${s.area} · ${info.label}</div>
+        <p>${s.description ? s.description.slice(0, 80) + '…' : ''}</p>
+        <div class="popup-footer">
+          ${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">公式サイト →</a>` : ''}
+          <span class="popup-price">${s.price_range}</span>
+          ${stars}
+        </div>
+      </div>`, { maxWidth: 280 }
+    );
+
+    m.on('click', () => selectSpot(s.spot_id));
+    markers[s.spot_id] = m;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// スポット選択
+// ═══════════════════════════════════════════════════════════════
+function selectSpot(id) {
+  // 旧アクティブを通常アイコンに
+  if (activeId && markers[activeId]) {
+    const old = spots.find(s => s.spot_id === activeId);
+    if (old) markers[activeId].setIcon(makeIcon(old.category, false));
+  }
+
+  activeId = id;
+  const spot = spots.find(s => s.spot_id === id);
+  if (!spot) return;
+
+  // カードをアクティブに
+  document.querySelectorAll('.spot-card').forEach(c => {
+    c.classList.toggle('active', parseInt(c.dataset.id) === id);
+  });
+
+  // アクティブカードをスクロール
+  const card = document.querySelector(`.spot-card[data-id="${id}"]`);
+  card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  // 地図をパン＆ポップアップ
+  if (markers[id]) {
+    markers[id].setIcon(makeIcon(spot.category, true));
+    map.flyTo([spot.latitude, spot.longitude], 15, { duration: 0.8 });
+    markers[id].openPopup();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// データ更新（フィルター変更時）
+// ═══════════════════════════════════════════════════════════════
+async function refresh() {
+  document.getElementById('loading').style.display = 'flex';
+  try {
+    spots = await fetchSpots();
+    renderList(spots);
+    renderMarkers(spots);
+
+    // ソートラベル
+    document.getElementById('sort-label').textContent =
+      myLat ? '現在地から近い順' : '登録順';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// エリア選択肢を API から取得して populate
+// ═══════════════════════════════════════════════════════════════
+async function loadFilters() {
+  try {
+    const res  = await fetch(`${API}/meta/filters`);
+    const data = await res.json();
+    if (!data.ok) return;
+    const sel = document.getElementById('sel-area');
+    data.areas.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a; opt.textContent = a;
+      sel.appendChild(opt);
+    });
+  } catch(e) {
+    console.warn('Failed to load filters:', e);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// イベントリスナー
+// ═══════════════════════════════════════════════════════════════
+
+// カテゴリチップ
+document.getElementById('cat-chips').addEventListener('click', e => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  document.querySelectorAll('#cat-chips .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  fCat = btn.dataset.cat;
+  refresh();
+});
+
+// エリアセレクト
+document.getElementById('sel-area').addEventListener('change', e => {
+  fArea = e.target.value;
+  refresh();
+});
+
+// 価格セレクト
+document.getElementById('sel-price').addEventListener('change', e => {
+  fPrice = e.target.value;
+  refresh();
+});
+
+// 半径スライダー
+document.getElementById('radius-slider').addEventListener('input', e => {
+  fRadius = parseInt(e.target.value);
+  document.getElementById('radius-val').textContent = `${fRadius} km`;
+  refresh();
+});
+
+// 現在地ボタン
+document.getElementById('btn-my-location').addEventListener('click', () => {
+  if (!navigator.geolocation) {
+    alert('お使いのブラウザは位置情報に対応していません');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    myLat = pos.coords.latitude;
+    myLon = pos.coords.longitude;
+
+    // 現在地マーカー
+    if (myMarker) map.removeLayer(myMarker);
+    myMarker = L.circleMarker([myLat, myLon], {
+      radius: 9, color: '#2d6a4f', fillColor: '#2d6a4f',
+      fillOpacity: 0.7, weight: 2,
+    }).addTo(map).bindPopup('📍 現在地').openPopup();
+
+    document.getElementById('geo-row').style.display = 'flex';
+    map.flyTo([myLat, myLon], 13);
+    refresh();
+  }, () => {
+    alert('位置情報の取得に失敗しました');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// 初期化
+// ═══════════════════════════════════════════════════════════════
+(async () => {
+  await loadFilters();
+  await refresh();
+})();
+</script>
+</body>
+</html>
